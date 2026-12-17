@@ -1,0 +1,69 @@
+>>> Compilando e executando 01_network ...
+VCD info: dumpfile waves/01_network_routing.vcd opened for output.
+=== [01] SIMULACAO RTL: NETWORK LAYER (sf_network.v) ===
+  [PASS] Path Addressing (0x01): removeu cabecalho e entregou D0, D1, EOP ao Link
+  [PASS] Path Addressing (0x00): removeu cabecalho e entregou A1, EOP ao Host Local
+  [PASS] Logical Addressing (0x2A): consultou tabela e PRESERVOU byte 0x2A no Link
+  [PASS] Logical Addressing (node_addr=0x33): PRESERVOU 0x33 para o Host Local
+  [PASS] Endereco reservado 0xFF descartado com contadores corretos
+RESULTADO [01_NETWORK]: 5/5 PASSOU (erros=0)
+tb_01_network_routing.v:186: $finish called at 420000 (1ps)
+
+>>> Compilando e executando 02_scrambler_crc ...
+VCD info: dumpfile waves/02_datalink_scrambler_crc.vcd opened for output.
+=== [02] SIMULACAO RTL: SCRAMBLER GALOIS & CRC-16/CRC-8 ===
+  [PASS] Scrambler misturou 0x0000_0000 e Descrambler restaurou 0x0000_0000
+  [PASS] Bypass K (ECSS 5.7.6.2): Dado 0x13 embaralhado; EOP(FD) e Fill(FB) intactos
+  [PASS] Descrambler RX restaurou palavra original 32'hFBFB_FD13 intacta
+  [PASS] CRC-16 ITU detectou inversao de 1 bit no payload
+  [PASS] CRC-8 detectou inversao de 1 bit em palavra de controle FCT
+RESULTADO [02_SCRAMBLER_CRC]: 5/5 PASSOU (erros=0)
+tb_02_datalink_scrambler_crc.v:124: $finish called at 31000 (1ps)
+
+>>> Compilando e executando 03_datalink_vcb_fct ...
+VCD info: dumpfile waves/03_datalink_framing_vcb_fct.vcd opened for output.
+=== [03] SIMULACAO RTL: DATA LINK (FRAMING, VCB, CRC-16 & FCT) ===
+  [PASS] Link Up + 4 creditos FCT iniciais recebidos em tx_credit
+  [PASS] Quadro integro: Framing + CRC-16 OK + VCB COMMIT entregou 5 bytes + EOP
+  [PASS] Credito FCT devolvido apos leitura do VCB (tx_credit == 4)
+  [PASS] Bit corrompido detectado pelo CRC-16 (cnt_crc_err=1) e quadro rejeitado
+  [PASS] VCB Rollback garantiu zero dados corrompidos no Host B
+  [PASS] Zero Credit Leak: credito FCT devolvido mesmo apos erro de CRC-16
+RESULTADO [03_DATALINK_VCB_FCT]: 6/6 PASSOU (erros=0)
+tb_03_datalink_framing_vcb_fct.v:226: $finish called at 2740000 (1ps)
+
+>>> Compilando e executando 04_elastic_buffer ...
+VCD info: dumpfile waves/04_lane_elastic_buffer_skip.vcd opened for output.
+=== [04] SIMULACAO RTL: ELASTIC BUFFER DUAL-CLOCK CDC (GRAY) & SKIP ===
+  [PASS] START_LEVEL=3 (CDC): com 1 palavra no buffer, leitura em rd_clk ainda retida
+  [PASS] Modo TX Mais Rapido (Dual-Clock): wr_fill_count atingiu HIGH_WATERMARK (>= 6/8)
+  [PASS] SKIP deletado em HIGH_WATERMARK no dominio wr_clk (skip_deleted=1)
+  [PASS] Modo TX Mais Lento (Dual-Clock): SKIP inserido em LOW_WATERMARK (skip_inserted=1)
+  [PASS] Integridade CDC Gray: todos os dados sairam em ordem exata sem corrupcao
+RESULTADO [04_ELASTIC_BUFFER]: 5/5 PASSOU (erros=0)
+tb_04_lane_elastic_buffer_skip.v:155: $finish called at 580000 (1ps)
+
+>>> Compilando e executando 05_lane_submod ...
+VCD info: dumpfile waves/05_lane_8b10b_llcw_align.vcd opened for output.
+=== [05] SIMULACAO RTL: 8B/10B, WORD ALIGNER, LLCW & RXERR ===
+  [PASS] 8B/10B round-trip K28.7 (0xFC): decodificado sem erro de codigo/disparidade
+  [PASS] 8B/10B round-trip D14.6 (0xCE): decodificado sem erro de codigo/disparidade
+  [PASS] Word Aligner achou virgula K28.7 (10'h0F8) desalinhada e travou word_aligned=1
+  [PASS] LLCW Processor: montou e decodificou INIT3 com capacidades 0x07
+  [PASS] LLCW Processor: montou e decodificou SKIP (32'h7F7F_CEFC) no espaco LLCW
+  [PASS] RXERR Counter: contou 4 erros em Active e disparou threshold_exceeded=1
+RESULTADO [05_LANE_SUBMOD]: 6/6 PASSOU (erros=0)
+tb_05_lane_8b10b_llcw_align.v:169: $finish called at 113000 (1ps)
+
+>>> Compilando e executando 06_lane_lism_pol ...
+VCD info: dumpfile waves/06_lane_lism_and_polarity.vcd opened for output.
+=== [06] SIMULACAO RTL: LANE LISM, PLL_LOCK, DUAL-CLOCK CDC & POLARIDADE ===
+  [PASS] Gate de pll_lock=0: LISM retida em Wait com line_driver_en=0
+  [PASS] LISM Dual-Clock percorreu ClearLine -> Wait -> Started -> INIT2 -> INIT3 -> Active
+  [PASS] lane_active=1 nos dois nos assincronos e capacidades INIT3 (0x07) negociadas
+  [PASS] Trafego 32b (0xDEAD_BEEF) entregue integro em Dual-Clock com rxerr=0
+  [PASS] Cabo invertido (Dual-Clock): InvertRxPolarity=1 e enlace Active com rxerr=0!
+RESULTADO [06_LANE_LISM_POL]: 5/5 PASSOU (erros=0)
+tb_06_lane_lism_and_polarity.v:169: $finish called at 4756000 (1ps)
+
+=== TODAS AS 6 SIMULACOES RTL CONCLUIDAS COM SUCESSO! ===

@@ -1,0 +1,45 @@
+[*]
+[*] Network Layer - Logical Addressing (42 = 0x2A preservado via Tabela de Rotas)
+[*]
+[timestart] 25000
+[size] 1560 760
+[pos] -1 -1
+*-14.000000 35000 35000 45000 55000 65000 105000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[markername] A Rot1:42->5
+[markername] B Rot2:42->3
+[markername] C Destino!
+[markername] D Emite 42
+[markername] E EOP
+[sst_width] 0
+[signals_width] 300
+[sst_expanded] 0
+@28
+tb_logical_addressing.clk
+@24
+tb_logical_addressing.ciclo[31:0]
+@200
+-1. PALAVRA ARMAZENADA (BYTE 42 PRESERVADO NOS ROTEADORES)
+@820
+tb_logical_addressing.palavra_armazenada[95:0]
+@22
+tb_logical_addressing.fila_hex[39:0]
+@200
+-2. CONSULTA TABELA DE ROTAS (HEADER PRESERVATION: descarte=0)
+@22
+tb_logical_addressing.endereco_logico_lido[7:0]
+tb_logical_addressing.porta_tabela[7:0]
+@28
+tb_logical_addressing.cabecalho_preservado
+tb_logical_addressing.pulso_descarte
+@29
+tb_logical_addressing.chegou_no_destino
+@200
+-3. SAIDA NO DESTINO (42 INTACTO -> D0 -> D1 -> D2 -> EOP)
+@28
+tb_logical_addressing.emitindo_dados
+@22
+tb_logical_addressing.dado_emitido[7:0]
+@28
+tb_logical_addressing.eop_flag
+[pattern_trace] 1
+[pattern_trace] 0

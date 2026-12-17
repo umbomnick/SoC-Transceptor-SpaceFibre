@@ -1,0 +1,41 @@
+[*]
+[*] Lane Layer - Elastic Buffer Dual-Clock CDC (Gray) & Palavra SKIP
+[*]
+[timestart] 0
+[size] 1560 800
+[pos] -1 -1
+*-16.000000 52000 52000 178600 348000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[markername] A START<3
+[markername] B HIGH=6:DelSKIP
+[markername] C LOW=1:InsSKIP
+[sst_width] 0
+[signals_width] 290
+[sst_expanded] 0
+@200
+-1. DOMINIO DE ESCRITA ASSINCRONO (wr_clk = 7.6 ns / RX CDR)
+@28
+tb_04_lane_elastic_buffer_skip.wr_clk
+tb_04_lane_elastic_buffer_skip.wr_en
+@22
+tb_04_lane_elastic_buffer_skip.din_word[31:0]
+@24
+tb_04_lane_elastic_buffer_skip.wr_fill_count[3:0]
+@28
+tb_04_lane_elastic_buffer_skip.dut.wr_ptr_gray[3:0]
+tb_04_lane_elastic_buffer_skip.skip_deleted
+@200
+-2. DOMINIO DE LEITURA ASSINCRONO (rd_clk = 8.0 ns / LOCAL)
+@28
+tb_04_lane_elastic_buffer_skip.rd_clk
+tb_04_lane_elastic_buffer_skip.dut.rd_ptr_gray[3:0]
+@24
+tb_04_lane_elastic_buffer_skip.fill_count[3:0]
+@28
+tb_04_lane_elastic_buffer_skip.skip_inserted
+tb_04_lane_elastic_buffer_skip.dout_valid
+@22
+tb_04_lane_elastic_buffer_skip.dout_word[31:0]
+@28
+tb_04_lane_elastic_buffer_skip.dout_k[3:0]
+[pattern_trace] 1
+[pattern_trace] 0

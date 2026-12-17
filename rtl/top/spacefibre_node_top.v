@@ -12,18 +12,20 @@ module spacefibre_node_top #(
     parameter RX_FRAMES             = 4,
     parameter N_ROUTES              = 4,
     parameter DEFAULT_ERR_THRESHOLD = 8,
-    parameter TIMER_CLEAR_LIMIT     = 200,   // 2 us @ 100 MHz (ECSS 5.5.2.3b.1)
+    parameter TIMER_CLEAR_LIMIT     = 250,   // >= 2.0 us @ 125 MHz (2.5 us @ 100 MHz, ECSS 5.5.2.3b.1)
     parameter HANDSHAKE_WORDS       = 1023,  // 1023 palavras sem erro (ECSS Fig. 5-29)
     parameter DATA_SCRAMBLED_EN     = 1      // Scrambler de dados ECSS 5.7.6.2 habilitado
 )(
-    input  wire        clk,
+    input  wire        clk,                  // Clock local / TX (100 ou 125 MHz)
+    input  wire        rx_clk,               // Clock recuperado RX (CDR/HSSL; ligar a clk em modo sincrono)
     input  wire        rst_n,
 
-    // ---------------- PHY SerDes (10b paralelo sincrono) ----------------
+    // ---------------- PHY SerDes (10b paralelo / HSSL NG-ULTRA) ----------------
     output wire        line_driver_en,
     output wire        line_rx_en,
     output wire        cdr_en,
     output wire        invert_rx_polarity,
+    input  wire        pll_lock,             // Travamento do PLL/CDR da PHY
     input  wire        loss_of_signal,
     output wire [9:0]  tx_10b_symbol,
     input  wire [9:0]  rx_10b_symbol,
@@ -168,11 +170,13 @@ module spacefibre_node_top #(
         .HANDSHAKE_WORDS       (HANDSHAKE_WORDS)
     ) u_lane (
         .clk                   (clk),
+        .rx_clk                (rx_clk),
         .rst_n                 (rst_n),
         .line_driver_en        (line_driver_en),
         .line_rx_en            (line_rx_en),
         .cdr_en                (cdr_en),
         .invert_rx_polarity    (invert_rx_polarity),
+        .pll_lock              (pll_lock),
         .loss_of_signal        (loss_of_signal),
         .tx_10b_symbol         (tx_10b_symbol),
         .rx_10b_symbol         (rx_10b_symbol),

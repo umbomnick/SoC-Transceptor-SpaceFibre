@@ -1,0 +1,43 @@
+[*]
+[*] Network Layer - Path Addressing (532D0D1D2EOP -> 32 -> 2 -> D0D1D2EOP)
+[*]
+[timestart] 25000
+[size] 1560 760
+[pos] -1 -1
+*-14.000000 35000 35000 45000 55000 65000 95000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[markername] A Salto1: -5
+[markername] B Salto2: -3
+[markername] C Salto3: -2
+[markername] D Emite D0
+[markername] E EOP
+[sst_width] 0
+[signals_width] 285
+[sst_expanded] 0
+@28
+tb_path_addressing.clk
+@24
+tb_path_addressing.ciclo[31:0]
+@200
+-1. PALAVRA NO BUFFER (ENCOLHENDO A CADA SALTO)
+@820
+tb_path_addressing.palavra_armazenada[95:0]
+@22
+tb_path_addressing.fila_hex[55:0]
+@200
+-2. DESCARTE DOS ENDERECOS DE CAMINHO (5 -> 3 -> 2)
+@28
+tb_path_addressing.pulso_descarte
+@22
+tb_path_addressing.endereco_descartado[7:0]
+@29
+tb_path_addressing.chegou_no_ultimo
+@200
+-3. PAYLOAD LIMPO ENTREGUE A DATA LINK (D0 D1 D2 EOP)
+@28
+tb_path_addressing.emitindo_dados
+@22
+tb_path_addressing.dado_emitido[7:0]
+@28
+tb_path_addressing.eop_flag
+[pattern_trace] 1
+[pattern_trace] 0

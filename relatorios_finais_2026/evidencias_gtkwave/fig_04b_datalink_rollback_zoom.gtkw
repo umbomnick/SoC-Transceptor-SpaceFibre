@@ -1,0 +1,38 @@
+[*]
+[*] Data Link - Zoom no Rollback Especulativo do VCB (CRC-16 Fail + Zero Credit Leak)
+[*]
+[timestart] 1450000
+[size] 1560 760
+[pos] -1 -1
+*-15.000000 1516000 1516000 1548000 1580000 1612000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[markername] A 1-Bit Error
+[markername] B FCT:4->3
+[markername] C CRC Fail->Rollback
+[markername] D FCT Restored=4
+[sst_width] 0
+[signals_width] 290
+[sst_expanded] 0
+@28
+tb_03_datalink_framing_vcb_fct.clk
+@200
+-1. INJECAO DE 1 BIT DE ERRO NA DATA WORD
+@28
+tb_03_datalink_framing_vcb_fct.inject_bit_err
+tb_03_datalink_framing_vcb_fct.err_injected_once
+@22
+tb_03_datalink_framing_vcb_fct.a_tx_word[31:0]
+tb_03_datalink_framing_vcb_fct.a_to_b_word[31:0]
+@200
+-2. ROLLBACK ESPECULATIVO DO VCB (wr_spec_ptr: 2->3->4->2!)
+@24
+tb_03_datalink_framing_vcb_fct.dut_b.wr_spec_ptr[4:0]
+tb_03_datalink_framing_vcb_fct.dut_b.wr_commit_ptr[4:0]
+tb_03_datalink_framing_vcb_fct.crc_err_b[7:0]
+@28
+tb_03_datalink_framing_vcb_fct.b_h_rx_valid
+@200
+-3. ZERO CREDIT LEAK (CREDITO FCT VOLTA A 4 MESMO COM ERRO!)
+@24
+tb_03_datalink_framing_vcb_fct.cred_a[3:0]
+[pattern_trace] 1
+[pattern_trace] 0

@@ -1,0 +1,43 @@
+[*]
+[*] Lane Layer - pll_lock Gate, Dual-Clock Async & InvertRxPolarity
+[*]
+[timestart] 0
+[size] 1560 800
+[pos] -1 -1
+*-19.000000 332000 332000 1700000 2868000 3404000 4748000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[markername] A pll_lock=1
+[markername] B Active1
+[markername] C InvertCable
+[markername] D InvertRxPol=1
+[markername] E Active2
+[sst_width] 0
+[signals_width] 290
+[sst_expanded] 0
+@28
+tb_06_lane_lism_and_polarity.clk_a
+tb_06_lane_lism_and_polarity.clk_b
+tb_06_lane_lism_and_polarity.pll_lock
+@200
+-1. INVERSAO DO PAR DIFERENCIAL NO CABO (rx_10b = ~tx_10b)
+@28
+tb_06_lane_lism_and_polarity.invert_cable
+@22
+tb_06_lane_lism_and_polarity.tx_b_10b[9:0]
+tb_06_lane_lism_and_polarity.rx_a_10b[9:0]
+@200
+-2. LISM DUAL-CLOCK (Wait -> Started -> InvertRxPolarity -> Active)
+@24
+tb_06_lane_lism_and_polarity.dut_a.lism_state_ecss[3:0]
+@28
+tb_06_lane_lism_and_polarity.drv_a
+tb_06_lane_lism_and_polarity.inv_pol_a
+@200
+-3. RESULTADO: ENLACE ACTIVE DUAL-CLOCK COM ZERO ERROS
+@28
+tb_06_lane_lism_and_polarity.active_a
+tb_06_lane_lism_and_polarity.active_b
+@24
+tb_06_lane_lism_and_polarity.err_a[15:0]
+tb_06_lane_lism_and_polarity.err_b[15:0]
+[pattern_trace] 1
+[pattern_trace] 0

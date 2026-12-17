@@ -76,9 +76,9 @@ module tb_spacefibre_system;
 `else
     spacefibre_node_top #(.MAX_FRAME_BYTES(`PARAM_MAX_FRAME_BYTES)) dut_a (
 `endif
-        .clk(clk), .rst_n(rst_n),
+        .clk(clk), .rx_clk(clk), .rst_n(rst_n),
         .line_driver_en(a_drv), .line_rx_en(a_rxen), .cdr_en(a_cdr), .invert_rx_polarity(a_inv),
-        .loss_of_signal(a_los), .tx_10b_symbol(a_tx10), .rx_10b_symbol(a_rx10),
+        .pll_lock(1'b1), .loss_of_signal(a_los), .tx_10b_symbol(a_tx10), .rx_10b_symbol(a_rx10),
         .h_tx_data(a_htx_d), .h_tx_flag(a_htx_f), .h_tx_valid(a_htx_v), .h_tx_ready(a_htx_r),
         .h_rx_data(a_hrx_d), .h_rx_flag(a_hrx_f), .h_rx_valid(a_hrx_v), .h_rx_ready(a_hrx_r),
         .lane_start(a_start), .auto_start(1'b0), .lane_reset(a_lreset), .parallel_loopback_en(1'b0),
@@ -96,9 +96,9 @@ module tb_spacefibre_system;
 `else
     spacefibre_node_top #(.MAX_FRAME_BYTES(`PARAM_MAX_FRAME_BYTES)) dut_b (
 `endif
-        .clk(clk), .rst_n(rst_n),
+        .clk(clk), .rx_clk(clk), .rst_n(rst_n),
         .line_driver_en(b_drv), .line_rx_en(b_rxen), .cdr_en(b_cdr), .invert_rx_polarity(b_inv),
-        .loss_of_signal(b_los), .tx_10b_symbol(b_tx10), .rx_10b_symbol(b_rx10),
+        .pll_lock(1'b1), .loss_of_signal(b_los), .tx_10b_symbol(b_tx10), .rx_10b_symbol(b_rx10),
         .h_tx_data(b_htx_d), .h_tx_flag(b_htx_f), .h_tx_valid(b_htx_v), .h_tx_ready(b_htx_r),
         .h_rx_data(b_hrx_d), .h_rx_flag(b_hrx_f), .h_rx_valid(b_hrx_v), .h_rx_ready(b_hrx_r),
         .lane_start(b_start), .auto_start(1'b0), .lane_reset(b_lreset), .parallel_loopback_en(1'b0),

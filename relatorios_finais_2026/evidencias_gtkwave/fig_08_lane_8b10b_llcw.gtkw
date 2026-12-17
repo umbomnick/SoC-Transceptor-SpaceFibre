@@ -1,0 +1,56 @@
+[*]
+[*] Lane Layer - Codec 8B/10B, Word Aligner (K28.7), LLCW (INIT3/SKIP) e RXERR
+[*]
+[timestart] 0
+[size] 1560 800
+[pos] -1 -1
+*-14.000000 36000 36000 52000 68000 108000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[markername] A 8B/10B OK
+[markername] B Aligner K28.7
+[markername] C LLCW INIT3/SKIP
+[markername] D RXERR Limiar
+[sst_width] 0
+[signals_width] 290
+[sst_expanded] 0
+@28
+tb_05_lane_8b10b_llcw_align.clk
+@200
+-1. CODEC 8B/10B (encoder_8b10b -> decoder_8b10b)
+@28
+tb_05_lane_8b10b_llcw_align.enc_kin
+@22
+tb_05_lane_8b10b_llcw_align.enc_din[7:0]
+tb_05_lane_8b10b_llcw_align.enc_dout[9:0]
+tb_05_lane_8b10b_llcw_align.dec_dout[7:0]
+@28
+tb_05_lane_8b10b_llcw_align.dec_kout
+tb_05_lane_8b10b_llcw_align.dec_code_err
+tb_05_lane_8b10b_llcw_align.dec_disp_err
+@200
+-2. WORD ALIGNER (DETECCAO DE VIRGULA K28.7 DESALINHADA)
+@22
+tb_05_lane_8b10b_llcw_align.wa_din[9:0]
+tb_05_lane_8b10b_llcw_align.wa_dout[9:0]
+@28
+tb_05_lane_8b10b_llcw_align.wa_aligned
+tb_05_lane_8b10b_llcw_align.wa_comma
+@200
+-3. PROCESSADOR LLCW (INIT3 caps=0x07 & SKIP 7F7F_CEFC)
+@24
+tb_05_lane_8b10b_llcw_align.llcw_cmd[3:0]
+@22
+tb_05_lane_8b10b_llcw_align.llcw_tx_word[31:0]
+tb_05_lane_8b10b_llcw_align.llcw_rx_caps[7:0]
+@28
+tb_05_lane_8b10b_llcw_align.llcw_rx_valid
+tb_05_lane_8b10b_llcw_align.llcw_is_space
+@200
+-4. CONTADOR DE ERROS RXERR (BER MONITOR)
+@28
+tb_05_lane_8b10b_llcw_align.err_tick
+@24
+tb_05_lane_8b10b_llcw_align.err_cnt[15:0]
+@28
+tb_05_lane_8b10b_llcw_align.err_exceeded
+[pattern_trace] 1
+[pattern_trace] 0

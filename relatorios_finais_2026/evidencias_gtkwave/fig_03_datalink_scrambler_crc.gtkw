@@ -1,0 +1,39 @@
+[*]
+[*] Data Link - Scrambler Galois, Bypass K (EOP/Fill) e CRC-16 / CRC-8
+[*]
+[timestart] 0
+[size] 1560 760
+[pos] -1 -1
+*-12.000000 5000 5000 15000 25000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[markername] A 0x00000000->PRBS
+[markername] B Bypass K (FD/FB)
+[markername] C CRC16/CRC8
+[sst_width] 0
+[signals_width] 285
+[sst_expanded] 0
+@200
+-1. SCRAMBLER GALOIS & BYPASS DE MARCADORES K (sf_scrambler.v)
+@22
+tb_02_datalink_scrambler_crc.lfsr_in[15:0]
+tb_02_datalink_scrambler_crc.data_in[31:0]
+@28
+tb_02_datalink_scrambler_crc.k_in[3:0]
+tb_02_datalink_scrambler_crc.scr_en
+@22
+tb_02_datalink_scrambler_crc.tx_prbs[31:0]
+tb_02_datalink_scrambler_crc.tx_scr_out[31:0]
+tb_02_datalink_scrambler_crc.rx_unscr_out[31:0]
+@200
+-2. VERIFICACAO CRC-16 ITU (QUADRO INTEGRO vs 1 BIT FLIP)
+@22
+tb_02_datalink_scrambler_crc.crc_w2[31:0]
+tb_02_datalink_scrambler_crc.crc16_ok[15:0]
+tb_02_datalink_scrambler_crc.crc16_bad[15:0]
+@200
+-3. VERIFICACAO CRC-8 (CONTROLE FCT INTEGRO vs 1 BIT FLIP)
+@22
+tb_02_datalink_scrambler_crc.fct_24b[23:0]
+tb_02_datalink_scrambler_crc.crc8_ok[7:0]
+tb_02_datalink_scrambler_crc.crc8_bad[7:0]
+[pattern_trace] 1
+[pattern_trace] 0

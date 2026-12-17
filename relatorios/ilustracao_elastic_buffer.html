@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Elastic Buffer — Ilustração Interativa SpaceFibre</title>
+<style>
+  :root {
+    --bg: #121212;
+    --surf: #1b1d24;
+    --surf2: #242834;
+    --line: #363c4b;
+    --white: #f8fafc;
+    --muted: #9ca3af;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --yellow: #fcd34d;
+    --orange: #fb923c;
+    --red: #f87171;
+    --purple: #c084fc;
+    --data-bg: #1d4ed8;
+    --skip-bg: #8a2c12;
+    --eop-bg: #15803d;
+    --err-bg: #991b1b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--white);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100vh;
+    width: 100vw;
+    padding: 16px 24px;
+    gap: 14px;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .badge {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    background: var(--surf2);
+    border: 1.5px solid var(--cyan);
+    color: var(--cyan);
+  }
+
+  h1 {
+    font-size: clamp(18px, 2vw, 25px);
+    font-weight: 800;
+  }
+
+  .mode-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mode-btn {
+    background: var(--surf);
+    border: 1.5px solid var(--line);
+    color: var(--muted);
+    padding: 7px 13px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .mode-btn:hover { border-color: var(--white); color: var(--white); }
+  .mode-btn.active-fast { background: #311717; border-color: var(--red); color: var(--red); }
+  .mode-btn.active-sync { background: #142a3a; border-color: var(--cyan); color: var(--cyan); }
+  .mode-btn.active-slow { background: #122d22; border-color: var(--green); color: var(--green); }
+  .mode-btn.play-on     { background: #122d22; border-color: var(--green); color: var(--green); }
+
+  /* MAIN STAGE */
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr 1.45fr 1fr;
+    gap: 18px;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .panel {
+    background: var(--surf);
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    position: relative;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .panel.hl-cyan   { border-color: var(--cyan); box-shadow: 0 0 24px rgba(56,189,248,0.12); }
+  .panel.hl-red    { border-color: var(--red); box-shadow: 0 0 26px rgba(248,113,113,0.18); }
+  .panel.hl-green  { border-color: var(--green); box-shadow: 0 0 26px rgba(52,211,153,0.16); }
+  .panel.hl-yellow { border-color: var(--yellow); box-shadow: 0 0 24px rgba(252,211,77,0.14); }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .clock-card {
+    background: var(--surf2);
+    border: 1.5px solid var(--line);
+    border-radius: 11px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .clock-freq {
+    font-size: 19px;
+    font-weight: 900;
+    margin-top: 2px;
+  }
+  .clock-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .pipe-box {
+    background: #14161c;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .word-pill {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    border: 1.5px solid rgba(255,255,255,0.18);
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .word-pill.data { background: var(--data-bg); border-color: #60a5fa; color: var(--white); }
+  .word-pill.skip { background: var(--skip-bg); border-color: var(--yellow); color: var(--yellow); }
+  .word-pill.del  { background: var(--err-bg); border-color: var(--red); color: var(--white); animation: flash 0.6s ease; }
+  .word-pill.ins  { background: var(--eop-bg); border-color: var(--green); color: var(--white); animation: flash 0.6s ease; }
+  .word-pill.dim  { background: #1b1f29; border-color: var(--line); color: var(--muted); border-style: dashed; }
+
+  @keyframes flash {
+    0%   { transform: scale(1.06); box-shadow: 0 0 18px rgba(252,211,77,0.65); }
+    100% { transform: scale(1); box-shadow: none; }
+  }
+
+  /* FIFO STACK (CENTER) */
+  .fifo-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--surf2);
+    border-radius: 9px;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+  }
+
+  .action-banner {
+    min-height: 36px;
+    border-radius: 9px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #161820;
+    border: 1.5px solid var(--line);
+    color: var(--muted);
+    transition: all 0.25s ease;
+  }
+  .action-banner.del { background: #3b1313; border-color: var(--red); color: #fecaca; }
+  .action-banner.ins { background: #103324; border-color: var(--green); color: #bbf7d0; }
+  .action-banner.ok  { background: #162638; border-color: var(--cyan); color: #bae6fd; }
+
+  .fifo-wrap {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 5px;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .slot-row {
+    display: grid;
+    grid-template-columns: 36px 1fr 74px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .slot-idx {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    text-align: right;
+    font-family: ui-monospace, monospace;
+  }
+
+  .slot-cell {
+    height: 34px;
+    border-radius: 8px;
+    border: 1.5px dashed var(--line);
+    background: #13151b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #4b5563;
+    transition: all 0.25s ease;
+  }
+  .slot-cell.occ-data { background: var(--data-bg); border: 1.5px solid #60a5fa; color: var(--white); }
+  .slot-cell.occ-skip { background: var(--skip-bg); border: 1.5px solid var(--yellow); color: var(--yellow); }
+
+  .wm-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-align: left;
+  }
+
+  .wm-line {
+    height: 0;
+    border-top: 2px dashed;
+    margin: 1px 0;
+    opacity: 0.85;
+  }
+
+  /* METRICS STRIP */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .metric {
+    background: var(--surf2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 7px 8px;
+    text-align: center;
+  }
+  .metric .k { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+  .metric .v { font-size: 16px; font-weight: 900; margin-top: 2px; }
+
+  /* OUTPUT LIST */
+  .out-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  /* BOTTOM BAR */
+  .footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .explain {
+    background: var(--surf);
+    border: 1.5px solid var(--cyan);
+    border-radius: 12px;
+    padding: 11px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+  }
+  .explain-tag {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+  .explain-txt {
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .ctrl-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-width: 260px;
+  }
+
+  .ctrl-row { display: flex; gap: 8px; }
+
+  .btn {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: var(--surf2);
+    color: var(--white);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--white); }
+  .btn.primary { background: var(--data-bg); border-color: var(--cyan); }
+  .btn.primary:hover { background: #2563eb; }
+
+  .hint {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+  kbd {
+    background: var(--surf2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: var(--white);
+    font-family: ui-monospace, monospace;
+    font-size: 10.5px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="header">
+    <div class="title-wrap">
+      <span class="badge">LANE · ELASTIC BUFFER</span>
+      <h1>Elastic Buffer (FIFO 8 Palavras) & Compensação com SKIP</h1>
+    </div>
+    <div class="mode-group">
+      <button class="mode-btn active-fast" id="mFast">1 · TX Mais Rápido (+100 ppm)</button>
+      <button class="mode-btn" id="mSync">2 · Clocks Iguais (0 ppm)</button>
+      <button class="mode-btn" id="mSlow">3 · TX Mais Lento (−100 ppm)</button>
+      <button class="mode-btn" id="btnPlay">▶ Auto: OFF</button>
+      <button class="mode-btn" id="btnReset">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- MAIN 3-PANEL ILLUSTRATION -->
+  <div class="stage">
+
+    <!-- LEFT: TRANSMITTER / RX INPUT -->
+    <div class="panel hl-cyan" id="panelTx">
+      <div class="panel-title" style="color:var(--cyan);">1. Entrada do Cabo (Clock do TX)</div>
+
+      <div class="clock-card" id="txClockCard">
+        <div style="font-size:11px; font-weight:800; color:var(--muted);">RELÓGIO DO TRANSMISSOR (NÓ A)</div>
+        <div class="clock-freq" id="txFreq" style="color:var(--red);">125,01 MHz</div>
+        <div class="clock-sub" id="txDesc">Escreve ligeiramente mais rápido que o RX lê</div>
+      </div>
+
+      <div class="pipe-box">
+        <div style="font-size:11.5px; font-weight:800; color:var(--muted);">PRÓXIMA PALAVRA CHEGANDO (wr_en)</div>
+        <div class="word-pill data" id="incomingWord">Dados D1 (32 bits)</div>
+        <div style="font-size:11.5px; color:var(--muted); text-align:center;">
+          A cada rajada, o TX injeta 1 palavra <strong style="color:var(--yellow);">SKIP</strong><br/>
+          <code style="color:var(--yellow);">32'h7F7F_CEFC</code> (disparidade neutra <strong style="color:var(--green);">ΔRD = 0</strong>)
+        </div>
+      </div>
+
+      <div class="pipe-box" style="background:#161922;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--yellow);">ANALOGIA DA CAIXA D'ÁGUA</div>
+        <div style="font-size:12px; color:#d1d5db; text-align:center; line-height:1.45;">
+          <strong>Entrada</strong> = torneira no clock do TX<br/>
+          <strong>Saída</strong> = ralo no clock local do RX<br/>
+          <strong>SKIP</strong> = "balde vazio" descartável ou duplicável!
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER: ELASTIC BUFFER FIFO (8 SLOTS) -->
+    <div class="panel hl-yellow" id="panelEb">
+      <div class="panel-title" style="color:var(--white);">2. Elastic Buffer (elastic_buffer.v · DEPTH = 8)</div>
+
+      <div class="fifo-header">
+        <span>Clock Local (Leitura): <strong style="color:var(--cyan);">125,00 MHz</strong></span>
+        <span>Nível (<code style="color:var(--yellow);">fill_count</code>): <strong id="fillLbl" style="color:var(--yellow);">3 / 8</strong></span>
+      </div>
+
+      <div class="action-banner ok" id="actionBanner">
+        Operação normal — gravando e lendo em equilíbrio
+      </div>
+
+      <div class="fifo-wrap" id="fifoStack"></div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="k">START_LEVEL</div>
+          <div class="v" style="color:var(--cyan);">2</div>
+        </div>
+        <div class="metric">
+          <div class="k">SKIPs Deletados</div>
+          <div class="v" id="cntDel" style="color:var(--red);">0</div>
+        </div>
+        <div class="metric">
+          <div class="k">SKIPs Inseridos</div>
+          <div class="v" id="cntIns" style="color:var(--green);">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: LLCW FILTER -> DATA LINK -->
+    <div class="panel hl-green" id="panelRx">
+      <div class="panel-title" style="color:var(--green);">3. Filtro LLCW → Data Link Layer</div>
+
+      <div class="pipe-box">
+        <div style="font-size:11.5px; font-weight:800; color:var(--yellow);">FILTRO DE CONTROLE (llcw_processor.v)</div>
+        <div class="word-pill dim" id="filterStatus">Descarta todos os SKIPs automaticamente</div>
+      </div>
+
+      <div class="pipe-box" style="flex:1; justify-content:flex-start;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--green);">DADOS PUROS ENTREGUES À DATA LINK</div>
+        <div class="out-list" id="outList" style="width:100%;"></div>
+      </div>
+
+      <div style="font-size:12px; color:#d1d5db; text-align:center; line-height:1.4;">
+        <strong style="color:var(--green);">Zero perda · Zero duplicação de dados!</strong><br/>
+        A Data Link recebe a sequência íntegra e nem sente a diferença de relógio.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM EXPLANATION & CONTROLS -->
+  <div class="footer">
+    <div class="explain" id="explainBox">
+      <div class="explain-tag" id="explainTag">PASSO 0 · PRONTO PARA SIMULAR</div>
+      <div class="explain-txt" id="explainTxt">
+        Aperte Espaço (ou Avançar 1 Ciclo) para ver as palavras entrarem no Elastic Buffer. No modo "TX Mais Rápido", observe o nível subir até HIGH (6/8) e deletar o SKIP automaticamente!
+      </div>
+    </div>
+    <div class="ctrl-box">
+      <div class="ctrl-row">
+        <button class="btn primary" id="btnStep">Avançar 1 Ciclo →</button>
+      </div>
+      <div class="hint">
+        <kbd>Espaço</kbd> / <kbd>→</kbd> avançar ciclo · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> trocar relógio · <kbd>A</kbd> auto · <kbd>R</kbd> reset
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const DEPTH = 8;
+  const HIGH_WM = 6;
+  const LOW_WM = 1;
+
+  let mode = "fast"; // "fast" | "sync" | "slow"
+  let tick = 0;
+  let nextDataNum = 4;
+  let queue = [];
+  let outData = [];
+  let delCount = 0;
+  let insCount = 0;
+  let autoTimer = null;
+
+  const fifoStack    = document.getElementById("fifoStack");
+  const fillLbl      = document.getElementById("fillLbl");
+  const actionBanner = document.getElementById("actionBanner");
+  const incomingWord = document.getElementById("incomingWord");
+  const filterStatus = document.getElementById("filterStatus");
+  const outList      = document.getElementById("outList");
+  const cntDel       = document.getElementById("cntDel");
+  const cntIns       = document.getElementById("cntIns");
+  const explainBox   = document.getElementById("explainBox");
+  const explainTag   = document.getElementById("explainTag");
+  const explainTxt   = document.getElementById("explainTxt");
+  const panelEb      = document.getElementById("panelEb");
+
+  const mFast = document.getElementById("mFast");
+  const mSync = document.getElementById("mSync");
+  const mSlow = document.getElementById("mSlow");
+  const btnPlay = document.getElementById("btnPlay");
+
+  function setMode(newMode) {
+    mode = newMode;
+    mFast.className = "mode-btn" + (mode === "fast" ? " active-fast" : "");
+    mSync.className = "mode-btn" + (mode === "sync" ? " active-sync" : "");
+    mSlow.className = "mode-btn" + (mode === "slow" ? " active-slow" : "");
+
+    const txFreq = document.getElementById("txFreq");
+    const txDesc = document.getElementById("txDesc");
+    if (mode === "fast") {
+      txFreq.textContent = "125,01 MHz (+100 ppm)";
+      txFreq.style.color = "var(--red)";
+      txDesc.textContent = "Escreve mais rápido que o RX lê → nível sobe até HIGH (6)";
+    } else if (mode === "sync") {
+      txFreq.textContent = "125,00 MHz (0 ppm)";
+      txFreq.style.color = "var(--cyan)";
+      txDesc.textContent = "Escreve no mesmo ritmo que o RX lê → nível estável";
+    } else {
+      txFreq.textContent = "124,99 MHz (−100 ppm)";
+      txFreq.style.color = "var(--green)";
+      txDesc.textContent = "Escreve mais devagar que o RX lê → nível cai até LOW (1)";
+    }
+    resetSim();
+  }
+
+  function resetSim() {
+    tick = 0;
+    delCount = 0;
+    insCount = 0;
+    outData = [];
+    if (mode === "fast") {
+      queue = [
+        { type: "data", label: "Dados D1" },
+        { type: "data", label: "Dados D2" },
+        { type: "data", label: "Dados D3" },
+        { type: "data", label: "Dados D4" }
+      ];
+      nextDataNum = 5;
+    } else if (mode === "slow") {
+      queue = [
+        { type: "data", label: "Dados D1" },
+        { type: "data", label: "Dados D2" },
+        { type: "data", label: "Dados D3" }
+      ];
+      nextDataNum = 4;
+    } else {
+      queue = [
+        { type: "data", label: "Dados D1" },
+        { type: "data", label: "Dados D2" },
+        { type: "data", label: "Dados D3" }
+      ];
+      nextDataNum = 4;
+    }
+    updateUI("ok", "Operação pronta — aperte Espaço para avançar ciclo a ciclo",
+             "PASSO 0 · NÍVEL INICIAL NO ELASTIC BUFFER",
+             mode === "fast"
+               ? "No modo TX Mais Rápido, chegam palavras extras. Quando fill_count atingir HIGH (6/8) e chegar um SKIP, o buffer vai DELETAR o SKIP (do_del = 1)!"
+               : mode === "slow"
+               ? "No modo TX Mais Lento, o RX lê mais rápido do que chegam palavras. Quando fill_count cair para LOW (1/8), o buffer vai INSERIR um SKIP extra (do_ins = 1)!"
+               : "Com relógios idênticos (0 ppm), para cada palavra que entra, uma sai — o nível do Elastic Buffer permanece constante.");
+  }
+
+  function nextIncomingToken(t) {
+    // Injeta SKIP periodicamente a cada 3 ciclos para visualizacao didatica
+    if (t % 3 === 0) return { type: "skip", label: "SKIP {7F·7F·CE·FC}" };
+    return { type: "data", label: `Dados D${nextDataNum}` };
+  }
+
+  function stepSim() {
+    tick++;
+    let bannerKind = "ok";
+    let bannerText = "";
+    let tag = `CICLO #${tick}`;
+    let txt = "";
+
+    // Decide wr_en e rd_tick conforme deriva de clock
+    // fast: TX escreve todo ciclo; RX pula leitura a cada 2 ciclos (buffer sobe!)
+    // sync: TX escreve todo ciclo; RX le todo ciclo (equilibrio)
+    // slow: TX pula escrita a cada 2 ciclos; RX le todo ciclo (buffer desce!)
+    const wrEn = (mode === "slow") ? (tick % 2 === 1) : true;
+    const rdEn = (mode === "fast") ? (tick % 2 === 1) : true;
+
+    let inWord = null;
+    if (wrEn) {
+      if (tick % 3 === 0) {
+        inWord = { type: "skip", label: "SKIP {7F·7F·CE·FC}" };
+      } else {
+        inWord = { type: "data", label: `Dados D${nextDataNum++}` };
+      }
+      incomingWord.className = "word-pill " + (inWord.type === "skip" ? "skip" : "data");
+      incomingWord.textContent = inWord.label;
+    } else {
+      incomingWord.className = "word-pill dim";
+      incomingWord.textContent = "(Sem palavra nova neste ciclo — TX mais lento)";
+    }
+
+    // 1. LOGICA DE ESCRITA (do_del quando fill_count >= HIGH_WM e chega SKIP!)
+    let deletedNow = false;
+    if (wrEn && inWord) {
+      if (inWord.type === "skip" && queue.length >= HIGH_WM) {
+        deletedNow = true;
+        delCount++;
+      } else if (queue.length < DEPTH) {
+        queue.push(inWord);
+      }
+    }
+
+    // 2. LOGICA DE LEITURA (do_ins quando fill_count <= LOW_WM!)
+    let insertedNow = false;
+    let outWord = null;
+    if (rdEn) {
+      if (queue.length === 0 || (queue.length <= LOW_WM && !wrEn)) {
+        insertedNow = true;
+        insCount++;
+        outWord = { type: "skip", label: "SKIP (+ INSERIDO)" };
+      } else if (queue.length > 0) {
+        outWord = queue.shift();
+      }
+    }
+
+    // 3. FILTRO LLCW NA SAIDA (remove SKIPs antes da Data Link)
+    if (outWord) {
+      if (outWord.type === "skip") {
+        filterStatus.className = "word-pill " + (insertedNow ? "ins" : "skip");
+        filterStatus.textContent = insertedNow
+          ? "SKIP inserido filtrado ✕ (Data Link aguarda sem erro!)"
+          : "SKIP normal filtrado ✕ (não sobe para Data Link)";
+      } else {
+        filterStatus.className = "word-pill data";
+        filterStatus.textContent = `Passou limpo → ${outWord.label} ✔`;
+        outData.unshift(outWord.label);
+        if (outData.length > 5) outData.pop();
+      }
+    } else {
+      filterStatus.className = "word-pill dim";
+      filterStatus.textContent = "Aguardando próximo rd_tick (clock local)...";
+    }
+
+    // 4. MENSAGENS DIDATICAS
+    if (deletedNow) {
+      bannerKind = "del";
+      bannerText = "✕ HIGH_WATERMARK (≥ 6/8) → SKIP DELETADO (do_del = 1)!";
+      tag = `CICLO #${tick} · COMPENSAÇÃO DE OVERFLOW (DELETA SKIP)`;
+      txt = "O buffer atingiu HIGH (6/8) e chegou um SKIP! O Elastic Buffer descartou o SKIP antes de gravar (ΔRD=0), baixando o nível sem perder nenhum dado útil!";
+    } else if (insertedNow) {
+      bannerKind = "ins";
+      bannerText = "+ LOW_WATERMARK (≤ 1/8) → SKIP EXTRA INSERIDO (do_ins = 1)!";
+      tag = `CICLO #${tick} · COMPENSAÇÃO DE UNDERFLOW (INSERE SKIP)`;
+      txt = "O buffer caiu para LOW (≤ 1/8) porque o TX é mais lento! O Elastic Buffer segurou os dados reais e injetou um SKIP extra na saída (que o filtro LLCW remove logo depois).";
+    } else {
+      bannerKind = "ok";
+      bannerText = wrEn && rdEn
+        ? "Escrita + Leitura simultâneas — nível mantido"
+        : (wrEn ? "TX mais rápido: +1 palavra entrou no buffer (nível subindo...)"
+                : "TX mais lento: −1 palavra saiu do buffer (nível descendo...)");
+      tag = `CICLO #${tick} · FLUXO NORMAL`;
+      txt = mode === "fast"
+        ? `Nível atual: ${queue.length}/8. Como o TX é mais rápido, o buffer vai enchendo até atingir HIGH (6/8) para descartar o próximo SKIP.`
+        : mode === "slow"
+        ? `Nível atual: ${queue.length}/8. Como o TX é mais lento, o buffer vai esvaziando até atingir LOW (1/8) para injetar um SKIP extra.`
+        : `Nível estável em ${queue.length}/8. Os relógios estão em sintonia e a Data Link recebe cada palavra em sequência perfeita.`;
+    }
+
+    updateUI(bannerKind, bannerText, tag, txt);
+  }
+
+  function updateUI(bannerKind, bannerText, tag, txt) {
+    fillLbl.textContent = `${queue.length} / ${DEPTH}`;
+    cntDel.textContent = delCount;
+    cntIns.textContent = insCount;
+
+    actionBanner.className = "action-banner " + bannerKind;
+    actionBanner.textContent = bannerText;
+
+    panelEb.className = "panel " + (bannerKind === "del" ? "hl-red" : (bannerKind === "ins" ? "hl-green" : "hl-yellow"));
+    explainBox.style.borderColor = bannerKind === "del" ? "var(--red)" : (bannerKind === "ins" ? "var(--green)" : "var(--cyan)");
+    explainTag.style.color = bannerKind === "del" ? "var(--red)" : (bannerKind === "ins" ? "var(--green)" : "var(--cyan)");
+    explainTag.textContent = tag;
+    explainTxt.textContent = txt;
+
+    // Render 8 FIFO slots (0 embaixo -> 7 em cima)
+    let html = "";
+    for (let i = 0; i < DEPTH; i++) {
+      const item = queue[i];
+      const cellCls = item ? (item.type === "skip" ? "occ-skip" : "occ-data") : "";
+      const cellTxt = item ? item.label : "vazio";
+      let wm = "";
+      if (i === HIGH_WM - 1) wm = `<span class="wm-tag" style="color:var(--red);">← HIGH (6)</span>`;
+      else if (i === LOW_WM - 1) wm = `<span class="wm-tag" style="color:var(--yellow);">← LOW (1)</span>`;
+      else if (i === 1) wm = `<span class="wm-tag" style="color:var(--cyan);">← START (2)</span>`;
+
+      html += `
+        <div class="slot-row">
+          <div class="slot-idx">[${i}]</div>
+          <div class="slot-cell ${cellCls}">${cellTxt}</div>
+          <div>${wm}</div>
+        </div>
+      `;
+      if (i === HIGH_WM - 1) html += `<div class="wm-line" style="border-color:var(--red);"></div>`;
+      if (i === LOW_WM - 1)  html += `<div class="wm-line" style="border-color:var(--yellow);"></div>`;
+    }
+    fifoStack.innerHTML = html;
+
+    // Render Data Link output list
+    if (outData.length === 0) {
+      outList.innerHTML = `<div class="word-pill dim">Aguardando primeira leitura...</div>`;
+    } else {
+      outList.innerHTML = outData.map((d, idx) =>
+        `<div class="word-pill data" style="opacity:${1 - idx * 0.14};">${d} ✔</div>`
+      ).join("");
+    }
+  }
+
+  function togglePlay() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      btnPlay.textContent = "▶ Auto: OFF";
+      btnPlay.classList.remove("play-on");
+    } else {
+      autoTimer = setInterval(stepSim, 1100);
+      btnPlay.textContent = "⏸ Auto: ON";
+      btnPlay.classList.add("play-on");
+    }
+  }
+
+  mFast.addEventListener("click", () => setMode("fast"));
+  mSync.addEventListener("click", () => setMode("sync"));
+  mSlow.addEventListener("click", () => setMode("slow"));
+  btnPlay.addEventListener("click", togglePlay);
+  document.getElementById("btnReset").addEventListener("click", resetSim);
+  document.getElementById("btnStep").addEventListener("click", stepSim);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space" || e.key === "ArrowRight" || e.key === "Enter") {
+      e.preventDefault();
+      stepSim();
+    } else if (e.key === "1") setMode("fast");
+    else if (e.key === "2") setMode("sync");
+    else if (e.key === "3") setMode("slow");
+    else if (e.key === "a" || e.key === "A") togglePlay();
+    else if (e.key === "r" || e.key === "R") resetSim();
+  });
+
+  setMode("fast");
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ SIM      ?= $(shell command -v iverilog 2>/dev/null || echo /tools/iverilog/bin/
 RUNTCL   ?= $(shell command -v vvp      2>/dev/null || echo /tools/iverilog/bin/vvp)
 YOSYS    ?= $(shell command -v yosys    2>/dev/null || echo /usr/local/bin/yosys)
 STA      ?= $(shell command -v sta      2>/dev/null || echo /tools/openroad/bin/sta)
-WAVE_VIEW?= gtkwave
+WAVE_VIEW?= $(shell command -v gtkwave 2>/dev/null || echo /tools/gtkwave/bin/gtkwave)
 FLAGS    ?= -g2012
 SEEDS    ?= 1 7 42 1234 99991
 
@@ -86,7 +86,43 @@ gls: build/cells_tt.v
 	$(SIM) $(FLAGS) -DGLS -DFUNCTIONAL -DUNIT_DELAY="#1" -o build/gls.vvp build/cells_tt.v $(NETLIST_R) tb/tb_spacefibre_system.v
 	cd build && $(RUNTCL) gls.vvp +nodump +seed=1 | tee ../syn/relatorio_gls_sky130.log | grep -E "OK|ERRO|RESULTADO"
 
+# ---- Demonstracao didatica passo a passo de h_tx_flag (0 -> 1 no EOP) ----
+demo_flag: $(RTL) tb/tb_demo_h_tx_flag.v | build
+	$(SIM) $(FLAGS) -o build/sim_demo_flag.vvp $(RTL) tb/tb_demo_h_tx_flag.v
+	cd build && $(RUNTCL) sim_demo_flag.vvp
+
+wave_flag: demo_flag
+	$(WAVE_VIEW) build/wave_h_tx_flag.vcd tb/demo_h_tx_flag.gtkw &
+
+demo_flag_sky130: build/cells_tt.v $(NETLIST_R) tb/tb_demo_h_tx_flag.v
+	$(SIM) $(FLAGS) -DGLS -DFUNCTIONAL -DUNIT_DELAY="#1" -o build/gls_demo_flag.vvp build/cells_tt.v $(NETLIST_R) tb/tb_demo_h_tx_flag.v
+	cd build && $(RUNTCL) gls_demo_flag.vvp
+
+# ---- Simulacao exclusiva de Path Addressing em 3 saltos (0x05 -> 0x03 -> 0x02) ----
+sim_path: rtl/network/sf_network.v tb/tb_path_addressing.v | build
+	$(SIM) $(FLAGS) -o build/sim_path.vvp rtl/network/sf_network.v tb/tb_path_addressing.v
+	cd build && $(RUNTCL) sim_path.vvp
+
+wave_path: sim_path
+	$(WAVE_VIEW) build/wave_path_addressing.vcd tb/path_addressing.gtkw &
+
+# ---- Simulacao exclusiva de Logical Addressing (42 = 0x2A preservado) ----
+sim_logical: rtl/network/sf_network.v tb/tb_logical_addressing.v | build
+	$(SIM) $(FLAGS) -o build/sim_logical.vvp rtl/network/sf_network.v tb/tb_logical_addressing.v
+	cd build && $(RUNTCL) sim_logical.vvp
+
+wave_logical: sim_logical
+	$(WAVE_VIEW) build/wave_logical_addressing.vcd tb/logical_addressing.gtkw &
+
+# ---- Demonstracao didatica da Maquina de Estados LISM (ClearLine -> Active) ----
+sim_lism: $(LANE_RTL) tb/tb_demo_lism.v | build
+	$(SIM) $(FLAGS) -o build/sim_lism.vvp $(LANE_RTL) tb/tb_demo_lism.v
+	cd build && $(RUNTCL) sim_lism.vvp
+
+wave_lism: sim_lism
+	$(WAVE_VIEW) build/wave_demo_lism.vcd tb/demo_lism.gtkw &
+
 clean:
 	rm -rf build
 
-.PHONY: all sim wave regress synth repair sta gls clean
+.PHONY: all sim wave regress synth repair sta gls demo_flag wave_flag demo_flag_sky130 sim_path wave_path sim_logical wave_logical sim_lism wave_lism clean

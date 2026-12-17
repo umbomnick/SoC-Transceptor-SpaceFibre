@@ -12,7 +12,8 @@
 `timescale 1ns / 1ps
 
 module sf_network #(
-    parameter N_ROUTES = 4
+    parameter N_ROUTES = 4,
+    parameter [7:0] LINK_PATH_PORT = 8'h01
 )(
     input  wire        clk,
     input  wire        rst_n,
@@ -85,10 +86,10 @@ module sf_network #(
         begin
             lookup_ecss = 3'b000;
             if (a < 8'h20) begin
-                // Path Addressing: 0x00 -> Porta 0 (Local), 0x01 -> Porta 1 (Link)
-                if (a == 8'h00)      lookup_ecss = {1'b1, 1'b1, P_LOCAL};
-                else if (a == 8'h01) lookup_ecss = {1'b1, 1'b1, P_LINK};
-                else                 lookup_ecss = {1'b1, 1'b0, P_LOCAL};
+                // Path Addressing: 0x00 -> Porta 0 (Local), 0x01/LINK_PATH_PORT -> Porta de Link
+                if (a == 8'h00)                               lookup_ecss = {1'b1, 1'b1, P_LOCAL};
+                else if ((a == 8'h01) || (a == LINK_PATH_PORT)) lookup_ecss = {1'b1, 1'b1, P_LINK};
+                else                                          lookup_ecss = {1'b1, 1'b0, P_LOCAL};
             end else if (a == 8'hFF) begin
                 // 0xFF reservado pela ECSS (Tabela 5-35)
                 lookup_ecss = 3'b000;

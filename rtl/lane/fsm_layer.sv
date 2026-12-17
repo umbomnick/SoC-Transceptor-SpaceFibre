@@ -9,7 +9,7 @@
 `timescale 1ns/1ps
 
 module fsm_layer #(
-    parameter integer TIMER_CLEAR_LIMIT  = 200,   // 2 us @ 100 MHz (ECSS 5.5.2.3b.1)
+    parameter integer TIMER_CLEAR_LIMIT  = 250,   // >= 2.0 us @ 125 MHz (2.5 us @ 100 MHz, ECSS 5.5.2.3b.1)
     parameter integer HANDSHAKE_WORDS    = 1023,  // Palavras sem erro em Started (ECSS Fig 5-29)
     parameter integer INIT_TIMEOUT_WORDS = 5000,  // Timeout de inicializacao em palavras (5.5.2.2)
     parameter integer ABORT_WORDS        = 32     // 32x STANDBY / LOST_SIGNAL (5.5.2.9 / 5.5.2.10)

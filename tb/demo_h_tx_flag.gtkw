@@ -1,0 +1,67 @@
+[*]
+[*] GTKWave Savefile - Demonstracao h_tx_flag (0 -> 1 no EOP)
+[*]
+[timestart] 33880000
+[size] 1440 820
+[pos] -1 -1
+*-16.500000 33940000 33940000 34308000 34588000 34620000 34908000 34932000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[markername] A Pacote1 EOP TX (33940 ns)
+[markername] B Pacote1 EOP RX (34308 ns)
+[markername] C Descarta Path 0x01 No A (34588 ns)
+[markername] D Pacote2 EOP TX (34620 ns)
+[markername] E Descarta Path 0x00 No B (34908 ns)
+[markername] F Pacote2 EOP RX (34932 ns)
+[sst_width] 260
+[signals_width] 280
+[sst_expanded] 1
+[sst_vpaned_height] 240
+@200
+-1. HOST TX DO NO A (Entrada da Network Layer)
+@28
+tb_demo_h_tx_flag.clk
+tb_demo_h_tx_flag.a_htx_valid
+tb_demo_h_tx_flag.a_htx_ready
+@22
+tb_demo_h_tx_flag.a_htx_data[7:0]
+@29
+tb_demo_h_tx_flag.a_htx_flag
+@200
+-2. SAIDA DA NETWORK -> DATA LINK (Header Deletion no Path 0x01!)
+@29
+tb_demo_h_tx_flag.dut_a.u_nw.tx_hdr_strip
+@22
+tb_demo_h_tx_flag.dut_a.u_nw.tx_st[1:0]
+@28
+tb_demo_h_tx_flag.dut_a.n2d_valid
+@22
+tb_demo_h_tx_flag.dut_a.n2d_data[7:0]
+@28
+tb_demo_h_tx_flag.dut_a.n2d_flag
+@200
+-3. DATA LINK -> LANE (Palavras 32b + K29.7 EOP = 0xFD)
+@28
+tb_demo_h_tx_flag.dut_a.dl_tx_valid
+tb_demo_h_tx_flag.dut_a.dl_tx_ready
+@22
+tb_demo_h_tx_flag.dut_a.dl_tx_word[31:0]
+tb_demo_h_tx_flag.dut_a.dl_tx_k[3:0]
+@200
+-4. CANAL SERIAL 10 BITS (1,25 Gbps)
+@22
+tb_demo_h_tx_flag.a_tx10[9:0]
+@200
+-5. CHEGADA NO NO B: DESCARTE DO 2o PATH (0x00) E ENTREGA AO HOST B
+@28
+tb_demo_h_tx_flag.dut_b.d2n_valid
+@22
+tb_demo_h_tx_flag.dut_b.d2n_data[7:0]
+@29
+tb_demo_h_tx_flag.dut_b.u_nw.rx_hdr_strip
+@28
+tb_demo_h_tx_flag.b_hrx_valid
+@22
+tb_demo_h_tx_flag.b_hrx_data[7:0]
+@28
+tb_demo_h_tx_flag.b_hrx_flag
+[pattern_trace] 1
+[pattern_trace] 0

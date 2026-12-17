@@ -1,0 +1,52 @@
+[*]
+[*] Lane Layer - Maquina LISM (ClearLine -> Started -> INIT2 -> INIT3 -> Active)
+[*]
+[timestart] 0
+[size] 1560 800
+[pos] -1 -1
+*-18.000000 52000 52000 236000 964000 1284000 1604000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[markername] A ClearLine
+[markername] B Started
+[markername] C INIT2
+[markername] D INIT3
+[markername] E Active
+[sst_width] 0
+[signals_width] 285
+[sst_expanded] 0
+@28
+tb_demo_lism.clk
+tb_demo_lism.lane_reset
+tb_demo_lism.lane_start
+@200
+-1. ESTADO LISM (ASCII + CODIGO ECSS)
+@820
+tb_demo_lism.LISM_ESTADO[111:0]
+@24
+tb_demo_lism.lism_state_ecss[3:0]
+@200
+-2. SILENCIO ELETRICO (CLEARLINE) & CONTADOR INIT1 (STARTED)
+@28
+tb_demo_lism.line_driver_en_a
+tb_demo_lism.cdr_en_a
+@24
+tb_demo_lism.good_word_cnt[4:0]
+@200
+-3. PALAVRAS TROCADAS NO CABO (TX / RX NO A)
+@820
+tb_demo_lism.TX_PALAVRA[111:0]
+tb_demo_lism.RX_PALAVRA[111:0]
+@200
+-4. CONEXAO COM A DATA LINK (INIT3 CAPS + LANE_ACTIVE + DADOS 32b)
+@28
+tb_demo_lism.far_caps_valid_a
+@22
+tb_demo_lism.far_caps_a[7:0]
+@28
+tb_demo_lism.lane_active_a
+@22
+tb_demo_lism.dl_tx_word_a[31:0]
+tb_demo_lism.dl_rx_word_b[31:0]
+@24
+tb_demo_lism.rxerr_a[15:0]
+[pattern_trace] 1
+[pattern_trace] 0

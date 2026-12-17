@@ -63,11 +63,13 @@ module tb_spacefibre_lane_top;
         .SKIP_PERIOD           (32)
     ) dut (
         .clk                   (clk),
+        .rx_clk                (clk),
         .rst_n                 (rst_n),
         .line_driver_en        (line_driver_en),
         .line_rx_en            (line_rx_en),
         .cdr_en                (cdr_en),
         .invert_rx_polarity    (invert_rx_polarity),
+        .pll_lock              (1'b1),
         .loss_of_signal        (loss_of_signal),
         .tx_10b_symbol         (tx_10b_symbol),
         .rx_10b_symbol         (rx_10b_symbol),
