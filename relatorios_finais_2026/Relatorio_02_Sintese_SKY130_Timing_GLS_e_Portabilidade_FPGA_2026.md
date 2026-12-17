@@ -201,11 +201,91 @@ As três modificações arquiteturais críticas de RTL necessárias para levar o
 | **2. FIFO Assíncrona Dual-Clock (`rx_clk` × `clk`) com Ponteiros Gray** | **CONCLUÍDO ✔** | Front-end RX (`word_aligner` → `decoder_8b10b` → `rx_word_sync` → escrita do [`elastic_buffer.v`](../rtl/lane/elastic_buffer.v)) isolado em `rx_clk`, cruzando para `clk` via ponteiros Gray 4-bit + sincronizadores 2-FF com compensação ativa de `SKIP` (`±100 ppm` ou superior). |
 | **3. Temporizador `ClearLine` de `2,0 µs` em `125 MHz`** | **CONCLUÍDO ✔** | `TIMER_CLEAR_LIMIT = 250` por padrão no topo, Lane e LISM (`2,00 µs` @ `125 MHz` e `2,50 µs` @ `100 MHz`, atendendo ECSS 5.5.2.3b.1). |
 | **4. Wrapper HSSL Raw 10-bit + Pinagem da Placa (NanoXplore Impulse)** | **SOMENTE NA MONTAGEM** | Instanciar o bloco SerDes HSSL em modo *raw 10-bit parallel bypass* (desabilitando 8B/10B interno do HSSL para usar nossa Tabela 5-11/`K0.0` ECSS), mapear os pinos da placa (`clk ← TX_USRCLK`, `rx_clk ← RX_USRCLK`, `pll_lock ← PLL_LOCK`, `loss_of_signal ← LOS`, `tx_10b_symbol`, `rx_10b_symbol`) e definir restrições físicas no Impulse. |
-| **5. Mapeamento Opcional de BRAM para `MAX_FRAME_BYTES = 256`** | **OTIMIZAÇÃO OPCIONAL** | Ao instanciar com quadro nominal de `256 B`, aplicar atributo de inferência de **RAM Block (BRAM)** da NG-ULTRA sobre `vcb_mem` em `sf_dl_rx.v` para economizar FFs/LUTs. |
+| **5. Mapeamento Opcional de BRAM para `MAX_FRAME_BYTES = 256`** | **OTIMIZAÇÃO OPCIONAL** | Ao instanciar com quadro nominal de `256 B`, aplicar atributo de inferência de **RAM Block (BRAM)** da NG-ULTRA sobre `vcb_mem` em [`sf_datalink.v`](../rtl/datalink/sf_datalink.v) para economizar FFs/LUTs. |
 
-**Conclusão de Prontidão FPGA:** O núcleo RTL em `rtl/` **não requer mais alterações funcionais** para operar em hardware real na NG-ULTRA — restando exclusivamente a criação do *wrapper* do transceptor HSSL e o arquivo de pinagem na etapa de montagem em bancada no ambiente NanoXplore Impulse.
+**Conclusão de Prontidão FPGA:** O núcleo RTL em `rtl/` **não requer mais alterações funcionais** para operar em hardware real na NG-ULTRA — restando exclusivamente a criação do *wrapper* de placa (`fpga_top.v`) com a instância do transceptor HSSL e o arquivo de pinagem no ambiente NanoXplore Impulse.
 
-### 6.2 Fechamento Físico ASIC em SkyWater SKY130 (OpenLane → GDSII)
+### 6.2 Procedimento Passo a Passo de Montagem na FPGA NG-ULTRA (NanoXplore Impulse / NXmap)
+
+Na bancada, o núcleo digital [`spacefibre_node_top`](../rtl/top/spacefibre_node_top.v) é instanciado dentro de um módulo de topo de placa (`fpga_top.v`) conectando três fronteiras:
+
+```text
+  [BIST / LEDs] <--> [spacefibre_node_top] <--> [HSSL SerDes] <--> Cabo (TX+/TX-, RX+/RX-)
+   (h_tx / h_rx)      clk 125M | rx_clk CDR      PMA+PLL+CDR
+```
+
+#### Etapa 1 — Criação do Projeto e Importação dos 20 Arquivos RTL
+
+1. Criar um novo projeto no **NanoXplore Impulse** (ou via script `nxpython` / `NXmap`) mirando o dispositivo **NG-ULTRA**.
+2. Importar exatamente os **20 arquivos sintetizáveis** listados em [`files.f`](../files.f).
+3. Habilitar o padrão **SystemVerilog** para [`rtl/lane/fsm_layer.sv`](../rtl/lane/fsm_layer.sv) (os outros 19 arquivos seguem Verilog-2001).
+
+#### Etapa 2 — Configuração do Transceptor SerDes HSSL em Modo *Raw / Bypass*
+
+Configurar o canal **HSSL** no gerador de IP do Impulse com os seguintes parâmetros obrigatórios:
+
+- **Taxa de linha:** `1,25 Gbps` (ou `1,00 Gbps`).
+- **Modo *Raw / Bypass*:** **desabilitar** o codificador/decodificador 8B/10B interno, o *comma aligner* e o *elastic buffer* do HSSL. Como o nosso RTL implementa integralmente a Tabela 5-11 estrita (incluindo `K0.0`) e o Elastic Buffer da ECSS-E-ST-50-11C, o HSSL deve operar exclusivamente como **camada PMA crua (Serializador + Deserializador + PLL + CDR)**.
+- **Largura do barramento paralelo:**
+  - Se o canal HSSL operar em **10 bits @ `125 MHz`**: conectar diretamente em `tx_10b_symbol[9:0]` e `rx_10b_symbol[9:0]`.
+  - Se o canal HSSL operar em **20 bits @ `62,5 MHz`**: incluir no `fpga_top.v` um *gearbox* simples **2:1 no TX** (empacota 2 símbolos de 10b em 1 palavra de 20b) e **1:2 no RX** (separa 20b em 2 símbolos de 10b entregues a `125 MHz`).
+
+| Porta de `spacefibre_node_top` | Conexão no Bloco HSSL (NG-ULTRA) | Regra Crítica de Integração |
+| :--- | :--- | :--- |
+| `clk` | `TX_USRCLK` (`125 MHz`) | Clock local de sistema/TX derivado do oscilador de referência da placa |
+| `rx_clk` | `RX_USRCLK` (`125 MHz`) | Clock recuperado pelo CDR do canal HSSL a partir do fluxo serial recebido |
+| `pll_lock` | **`TX_PLL_LOCK`** | **Atenção:** ligar apenas à trava da **TX PLL** (não fazer `AND` com `RX_CDR_LOCK`). No estado `Wait`, a LISM aguarda `pll_lock = 1` para começar a transmitir; condicionar a `RX_CDR_LOCK` causaria *deadlock* mútuo entre os dois nós. |
+| `loss_of_signal` | `RX_LOS` (ou `~RX_SIGNAL_DETECT`) | Nível lógico `1` indica ausência de portadora elétrica/óptica no par diferencial RX |
+| `line_driver_en` | `~TX_ELECIDLE` (invertido) | Quando `line_driver_en = 0` (`ClearLine` / `Disabled` / `Wait`), coloca o transmissor HSSL em **Electrical Idle** (`0 V` diferencial por `2,0 µs`) |
+| `tx_10b_symbol[9:0]` | `HSSL_TX_DATA` | Símbolo 10b cru (confirmar convenção LSB-first vs. MSB-first no manual da macro HSSL) |
+| `rx_10b_symbol[9:0]` | `HSSL_RX_DATA` | Símbolo 10b cru recuperado (mesma convenção de ordem de bits do TX) |
+| `invert_rx_polarity` | *Não conectado (opcional)* | O RTL já realiza a inversão digital bit a bit em `spacefibre_lane_top.v` (`INTERNAL_POLARITY_INV = 1`). Caso deseje delegar ao HSSL, configurar `INTERNAL_POLARITY_INV = 0`. |
+
+#### Etapa 3 — Construção do Topo de Placa (`fpga_top.v`), Gerador/Verificador BIST e LEDs
+1. **Sinais de gestão para subida autônoma:** amarrar `lane_start = 1'b1`, `auto_start = 1'b1`, `lane_reset = ~btn_reset`, `node_addr = 8'h20`, `error_threshold = 8'd8` e `cfg_we = 1'b0`.
+2. **Bloco BIST de Bancada (Host Gerador/Verificador):** pequeno módulo síncrono em `clk` (~60 linhas) que, quando `link_up == 1`, injeta pacotes contínuos em `h_tx_data / h_tx_flag / h_tx_valid` (cabeçalho Path `0x01` + bytes de contador sequencial + `EOP` com `h_tx_flag = 1`) e compara byte a byte os pacotes recebidos em `h_rx_data / h_rx_flag / h_rx_valid`, incrementando um contador de falhas do BIST em qualquer divergência.
+3. **Painel de Diagnóstico por LEDs:**
+
+| LED | Sinal Monitorado | Significado na Bancada |
+| :---: | :--- | :--- |
+| **LED 0** | `pll_lock` | PLL do HSSL travada e clock de referência estável |
+| **LED 1** | `lane_active` | LISM concluiu `ClearLine → 1023× INIT1 → INIT2 → INIT3 → Active` |
+| **LED 2** | `link_up` | Data Link recebeu os 4 créditos `FCT` iniciais — enlace operacional |
+| **LED 3** | `cnt_crc_err != 0`, `rxerr_count != 0` ou `bist_err` | Qualquer erro de CRC-16, 8B/10B ou divergência de payload no BIST |
+| **LED 4** | `cnt_rx_link[4]` (ou divisor de pacotes) | Piscando continuamente = tráfego íntegro de pacotes em andamento |
+
+#### Etapa 4 — Pinagem Física e Restrições de Timing no Impulse
+1. **Pinagem da placa:** mapear no script de restrições do Impulse os pares diferenciais `REFCLK±` do HSSL, `TX_P/N`, `RX_P/N` (SMA/FMC/SFP+), botão `rst_n`, chaves de controle (`parallel_loopback_en`) e os 5 LEDs.
+2. **Restrições SDC (mesma política de [`syn/spacefibre_node_top_125mhz.sdc`](../syn/spacefibre_node_top_125mhz.sdc)):**
+   - Declarar `clk` (`125 MHz`) e `rx_clk` (`125 MHz`) como domínios assíncronos (`set_clock_groups -asynchronous -group {clk} -group {rx_clk}`).
+   - Aplicar `set_false_path` em `rst_n`, `pll_lock`, `loss_of_signal`, chaves e LEDs.
+
+#### Etapa 5 — Síntese, Place & Route, Timing e Gravação do Bitstream
+Executar **Synthesize → Place → Route → Static Timing Analysis** no Impulse/NXmap, confirmar `slack ≥ 0` nos domínios `clk` e `rx_clk`, gerar o *bitstream* e gravar na NG-ULTRA via JTAG. Iniciar a validação com `MAX_FRAME_BYTES = 16` (idêntico à GLS aprovada) e, após concluir os 4 degraus abaixo, habilitar `MAX_FRAME_BYTES = 256` mapeando `vcb_mem` em BRAM.
+
+---
+
+### 6.3 Plano de Validação Progressiva em Bancada (O Que Está Sendo Testado e Resultado Esperado)
+
+A validação em hardware real deve ser executada estritamente em **4 degraus incrementais** (do núcleo puramente digital até o enlace assíncrono completo por cabo), permitindo isolar instantaneamente eventuais falhas de clock, *bit-order*, SerDes ou meio físico:
+
+| Degrau | Configuração na Bancada | O Que Está Sendo Testado | Resultado Esperado (Critério de Aprovação) |
+| :---: | :--- | :--- | :--- |
+| **1** | **Loopback Paralelo Interno no RTL** (`parallel_loopback_en = 1`, `rx_clk = clk`, sem cabo e sem HSSL) | Integridade da síntese/P&R na FPGA, clock local (`125 MHz`), árvore de reset, LISM completa (`ClearLine → 1023× INIT1 → INIT2 → INIT3 → Active`), 8B/10B, Scrambler Galois, framing `SDF/EDF/CRC-16/FCT`, roteamento Path `0x01` e lógica do BIST. | `lane_active = 1` e `link_up = 1` em `< 50 µs` (`~4.260` ciclos); `tx_credit = 4`; `far_end_capabilities = 8'h07`; LED 4 piscando continuamente; `rxerr_count = 0`, `cnt_crc_err = 0`, `cnt_seq_err = 0`, `cnt_frame_err = 0` e `bist_err = 0`. |
+| **2** | **Near-End PMA Loopback Interno do HSSL** (`parallel_loopback_en = 0`, loopback interno do HSSL ligado, sem cabo externo) | Travamento real de `TX_PLL_LOCK` (`pll_lock`), interface paralela *fabric* / HSSL (`10b` direto ou *gearbox* `10b/20b`), ordem de bits (**LSB-first vs. MSB-first** no símbolo 10b), transição `clk`/`rx_clk` do HSSL e controle de `TX_ELECIDLE`. | LED 0 (`pll_lock`) aceso fixo; `word_aligner` trava na vírgula `K28.7`; LED 1 (`lane_active`) e LED 2 (`link_up`) acesos; tráfego BIST sem interrupção com LED 3 apagado (`rxerr_count = 0`, `cnt_crc_err = 0`, `bist_err = 0`). |
+| **3** | **Loopback Físico por Cabo (SMA/SFP+ TX → RX na mesma placa)** (loopback interno desligado; acoplamento AC `100 nF` se não houver na placa) | Canal físico real a `1,25 Gbps` (integridade de sinal, impedância diferencial `100 Ω`, atenuação), detecção real de `RX_LOS`, recuperação real de clock pelo **CDR** (`rx_clk`), silêncio elétrico real de `2,0 µs` em `ClearLine`, `word_aligner` sob jitter real, travessia real pelo `elastic_buffer` Dual-Clock e recuperação FDIR em desconexão física. | **Regime permanente:** `loss_of_signal = 0`, `lane_active = 1`, `link_up = 1` e operação prolongada (`≥ 10^6` quadros) com `0` erros (`rxerr_count = 0`, `cnt_crc_err = 0`, `bist_err = 0`). **Teste de *Hot-Unplug* (FDIR):** ao desconectar o cabo, `lane_active` e `link_up` apagam imediatamente; ao reconectar, o link executa `ClearLine + 1023× INIT1 + INIT2 + INIT3 + FCT` e retoma `link_up = 1` sozinho, sem reset manual e sem entregar dados corrompidos. |
+| **4** | **Enlace Real entre 2 Nós Independentes + Inversão de Polaridade** (2 placas NG-ULTRA com cristais independentes, ou 2 canais HSSL cruzados `TX_A → RX_B` e `TX_B → RX_A`) | **(a)** Compensação ativa de deriva real de cristais (`±50` a `±100 ppm`) via deleção/inserção de palavras `SKIP` (`7F7F_CEFC`) no `elastic_buffer` Dual-Clock (ponteiros Gray); **(b)** Tráfego *full-duplex* simultâneo com controle de fluxo `FCT` sob *backpressure* (*Zero Credit Leak*); **(c)** Correção automática de inversão de polaridade diferencial (`TX_P` e `TX_N` trocados propositalmente no cabo, ECSS 5.5.2.6). | Ambos os nós atingem `lane_active = 1` e `link_up = 1` autonomamente; tráfego bidirecional prolongado sem nenhum erro de CRC-16, sequência ou 8B/10B (`cnt_crc_err = 0`, `cnt_seq_err = 0`, `rxerr_count = 0`, `bist_err = 0`), comprovando estabilidade do CDC sob deriva térmica; ao inverter propositalmente `P/N` no cabo, o receptor conta `3× iINIT1`, aciona `invert_rx_polarity = 1` e restabelece `link_up = 1` com `0` erros. |
+
+#### Guia Rápido de Diagnóstico de Falhas na Bancada
+- **Falha já no Degrau 1 (`lane_active = 0`):** verificar polaridade do botão de reset (`rst_n` ativo-baixo), frequência/estabilidade do clock local e se `lane_start` / `auto_start` estão efetivamente em nível `1`.
+- **Degrau 1 PASS, mas Degrau 2 trava com `pll_lock = 1` e `rxerr_count` subindo:** causa clássica de **inversão da ordem dos bits no barramento 10-bit** (`tx_10b_symbol[9:0]` vs. `[0:9]`) ou esquecimento do 8B/10B interno do HSSL ainda habilitado.
+- **Degrau 2 PASS, mas Degrau 3 não sobe ou acumula `rxerr_count`:** verificar presença de capacitores de acoplamento AC no cabo coaxial, nível de pré-ênfase/equalização (CTLE) do HSSL, polaridade do sinal `RX_LOS` (ativo-alto vs. ativo-baixo) e qualidade do diagrama de olho no osciloscópio.
+- **Degrau 3 PASS, mas Degrau 4 falha após segundos/minutos de tráfego:** checar se `rx_clk` está realmente conectado ao `RX_USRCLK` recuperado do CDR (e não ao clock local `clk`) e se o gerador periódico de `SKIP` (`SKIP_PERIOD = 5000`) está ativo.
+- **Etapa Opcional de Interoperabilidade ECSS:** após aprovação do Degrau 4, reconfigurar `MAX_FRAME_BYTES = 256` (com BRAM para `vcb_mem`) e conectar a NG-ULTRA a um analisador comercial compatível com ECSS-E-ST-50-11C (ex.: *STAR-Dundee SpaceFibre Brick/Analyser*), verificando negociação `INIT1/2/3`, troca de `FCT` e transmissão de quadros de 256 bytes sem erro.
+
+---
+
+### 6.4 Fechamento Físico ASIC em SkyWater SKY130 (OpenLane → GDSII)
 
 O arquivo [`config.json`](../config.json) estrutura o projeto para o fluxo **OpenLane** (`PDK = sky130A`, `STD_CELL_LIBRARY = sky130_fd_sc_hd`, `FP_CORE_UTIL = 40`, `MAX_FANOUT_CONSTRAINT = 10`). Para fechar o layout físico (GDSII) no próximo ciclo:
 
